@@ -21,7 +21,7 @@ use PhpOpcua\Client\Types\Variant;
  * value was a default and should be omitted from the parent JSON object — the
  * caller decides whether to keep or drop the field.
  *
- * Coverage in v4.4.0 is intentionally narrow (NodeId, Variant, DataValue,
+ * Coverage is intentionally narrow (NodeId, Variant, DataValue,
  * StatusCode, DateTime). See `ROADMAP.md` for the remaining base types
  * (ExtensionObject, QualifiedName, LocalizedText, ByteString, GUID).
  */
@@ -184,7 +184,7 @@ final class JsonEncoder
                 : $value,
             BuiltinType::StatusCode => is_int($value) ? $value : $value,
             default => throw new EncodingException(
-                "Variant body for BuiltinType::{$type->name} not supported in v4.4.0 JsonEncoder — see ROADMAP.md",
+                "Variant body for BuiltinType::{$type->name} not supported by JsonEncoder — see ROADMAP.md",
             ),
         };
     }

@@ -28,6 +28,10 @@ interface HttpClientInterface
 ```
 <!-- @endcode-block -->
 
+A client should stop reading once the body exceeds
+`$maxResponseBytes` and throw `HttpsResponseTooLargeException`.
+`CurlHttpClient` does; the transport checks the size again in any case.
+
 Minimal on purpose — OPC UA Part 6 §7.4 uses POST exclusively. Throws
 `HttpsRequestException` on network / TLS / connect failures (no
 response). Non-2xx responses come back through `HttpResponse`; the
@@ -45,6 +49,7 @@ final readonly class HttpRequest
         public string $contentType,
         public string $acceptHeader,
         public array $extraHeaders = [],   // header-name => value
+        public int $maxResponseBytes = 0,  // 0 = no limit
     );
 }
 

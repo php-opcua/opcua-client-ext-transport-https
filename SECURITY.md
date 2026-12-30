@@ -30,7 +30,7 @@ respective maintainers:
 - [opcua-client](https://github.com/php-opcua/opcua-client) — the core
   client (binary protocol, secure channel, session, services)
 - [opcua-client-ext-reverse-connect](https://github.com/php-opcua/opcua-client-ext-reverse-connect)
-- [opcua-client-ext-pubsub](https://github.com/php-opcua/opcua-client-ext-pubsub)
+- [opcua-client-ext-transport-pubsub](https://github.com/php-opcua/opcua-client-ext-transport-pubsub)
 
 ## Security Considerations
 

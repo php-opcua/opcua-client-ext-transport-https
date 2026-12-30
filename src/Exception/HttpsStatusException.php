@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace PhpOpcua\Client\ExtTransportHttps\Exception;
 
+use PhpOpcua\Client\Exception\ConnectionException;
+
 /**
  * Raised when the server responds with an HTTP status outside the 2xx range.
  *
@@ -11,7 +13,7 @@ namespace PhpOpcua\Client\ExtTransportHttps\Exception;
  * callers can route on 4xx vs 5xx, log the payload, or extract a SOAP fault
  * envelope from XML responses.
  */
-class HttpsStatusException extends HttpsTransportException
+class HttpsStatusException extends ConnectionException implements HttpsTransportException
 {
     public function __construct(
         string $message,

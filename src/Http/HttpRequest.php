@@ -22,6 +22,7 @@ final readonly class HttpRequest
      *                                            Content-Type and Accept
      *                                            headers derived from the
      *                                            encoding strategy.
+     * @param int $maxResponseBytes Largest response body to accept, 0 means no limit.
      */
     public function __construct(
         public string $url,
@@ -29,6 +30,7 @@ final readonly class HttpRequest
         public string $contentType,
         public string $acceptHeader,
         public array $extraHeaders = [],
+        public int $maxResponseBytes = 0,
     ) {
     }
 }

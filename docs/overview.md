@@ -27,7 +27,7 @@ outbound `https`: cloud-to-edge gateways, corporate proxies, restricted
 firewall zones. HTTPS keeps the OPC UA protocol logic intact; only the
 wire layer changes.
 
-## What ships in v4.4.0
+## What ships in v4.7.0
 
 | Component | Status |
 | --- | --- |
@@ -35,7 +35,7 @@ wire layer changes.
 | `BinaryHttpsEncoding` (Part 6 §7.4.4) | Yes — strips UA-TCP framing into bare service requests |
 | `CurlHttpClient` (default `HttpClientInterface` backend) | Yes — TLS, mTLS, keep-alive |
 | 3 PSR-14 events (`HttpsRequestSent`, `HttpsResponseReceived`, `HttpsRequestFailed`) | Yes |
-| 5 exception classes rooted in `HttpsTransportException` | Yes |
+| 6 exception classes sharing the `HttpsTransportException` interface | Yes |
 | Integration tests against UA-.NETStandard | Yes — full round-trip (connect / read / disconnect) against `opcua-https-binary` |
 | `JsonHttpsEncoding` (Part 6 §7.4.5) | Roadmap (community request, opt-in — no production server stack implements §7.4.5 today |
 | `XmlSoapHttpsEncoding` (Part 6 §7.4.3) | Roadmap (community request, opt-in |

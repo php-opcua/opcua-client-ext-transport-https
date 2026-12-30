@@ -10,12 +10,12 @@ changes.
 
 `php-opcua/opcua-client-ext-transport-https` is the `opc.https://` wire
 transport for [`php-opcua/opcua-client`](https://github.com/php-opcua/opcua-client)
-v4.4+. It implements OPC UA Part 6 §7.4: each service call is a single
+v4.7+. It implements OPC UA Part 6 §7.4: each service call is a single
 HTTPS POST, TLS is the secure channel, the response body is the service
 response.
 
-In v4.4 only the Binary encoding (§7.4.4) is shipped. JSON (§7.4.5) and
-XML-SOAP (§7.4.3) are roadmapped — the encoding-strategy seam is already
+The Binary encoding (§7.4.4) is complete. JSON (§7.4.5) covers only
+`GetEndpoints` and XML-SOAP (§7.4.3) is on the roadmap — the encoding-strategy seam is already
 in place.
 
 ## Development Setup
@@ -25,7 +25,6 @@ in place.
 - PHP ≥ 8.2
 - `ext-curl`, `ext-openssl`
 - Composer
-- A sibling checkout of [`php-opcua/opcua-client`](https://github.com/php-opcua/opcua-client) — the `composer.json` declares a `path` repository at `../opcua-client`
 - Docker (for the integration suite — the OPC UA HTTPS test server runs in a container)
 
 ### Installation
@@ -62,8 +61,8 @@ docker compose up -d opcua-https-binary
 ## Running Tests
 
 ```bash
-./vendor/bin/pest                                          # 55 unit + 1 integration
-./vendor/bin/pest tests/Unit/                              # 55 tests
+./vendor/bin/pest                                          # unit + integration
+./vendor/bin/pest tests/Unit/                              # no external deps
 ./vendor/bin/pest tests/Integration/ --group=integration   # E2E against opcua-https-binary
 ```
 
@@ -100,8 +99,10 @@ src/
 │   ├── HttpsRequestSent.php
 │   ├── HttpsResponseReceived.php
 │   └── HttpsRequestFailed.php
-└── Exception/                          # 5 typed exceptions
-    ├── HttpsTransportException.php     # base
+└── Exception/                          # interface + 6 exceptions
+    ├── HttpsTransportException.php     # interface
+    ├── HttpsConfigurationException.php
+    ├── HttpsResponseTooLargeException.php
     ├── HttpsRequestException.php
     ├── HttpsStatusException.php
     ├── EncodingException.php
@@ -109,12 +110,12 @@ src/
 
 tests/
 ├── Unit/
-│   ├── HttpsTransportTest.php          # 14 tests
-│   ├── Encoding/BinaryHttpsEncodingTest.php   # 11 tests
-│   ├── Http/CurlHttpClientTest.php     # 4 tests
+│   ├── HttpsTransportTest.php
+│   ├── Encoding/BinaryHttpsEncodingTest.php
+│   ├── Http/CurlHttpClientTest.php
 │   └── Helpers/InMemoryHttpClient.php  # Test fixture
 └── Integration/
-    └── BinaryHttpsE2ETest.php          # Skipped pending fase-1-missing.md
+    └── BinaryHttpsE2ETest.php          # Needs opcua-https-binary
 
 docs/                                   # Markdown source for the documentation site
 ```

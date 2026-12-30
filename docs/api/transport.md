@@ -26,12 +26,12 @@ Backend that performs the POSTs. `CurlHttpClient` is shipped; PSR-18
 wrappers are user-supplied.
 <!-- @endparam -->
 <!-- @param name="encoding" type="HttpsEncodingStrategy" required -->
-The wire encoding. v4.4 ships `BinaryHttpsEncoding` (production-ready, see [HTTPS Binary status](../implementations/binary.md)) and `JsonHttpsEncoding` (foundation shipped, see [HTTPS JSON status](../implementations/json.md)). XML SOAP and legacy SOAP/HTTP are roadmap.
+The wire encoding. The package ships `BinaryHttpsEncoding` (production-ready, see [HTTPS Binary status](../implementations/binary.md)) and `JsonHttpsEncoding` (foundation shipped, see [HTTPS JSON status](../implementations/json.md)). XML SOAP and legacy SOAP/HTTP are roadmap.
 <!-- @endparam -->
 <!-- @param name="endpointUrl" type="string" required -->
 `opc.https://host:port/path` or `https://host:port/path`. The
 constructor normalises `opc.https://` to `https://`. Invalid scheme
-raises `HttpsTransportException`.
+raises `HttpsConfigurationException`.
 <!-- @endparam -->
 <!-- @param name="timeoutSeconds" type="float" default="30.0" -->
 Per-request hard upper bound passed to the HTTP client.
@@ -47,8 +47,8 @@ Optional PSR-14 dispatcher. When `null`, events are not emitted.
 ## Methods inherited from `ClientTransportInterface`
 
 <!-- @method name="connect(string \$host, int \$port, ?float \$timeout = null): void" returns="void" visibility="public" -->
-No-op — HTTPS is stateless. Throws `ConnectionException` if `close()`
-was called.
+Opens no connection, HTTPS is stateless. Makes a closed transport usable
+again, so the client can reconnect.
 
 <!-- @method name="send(string \$data): void" returns="void" visibility="public" -->
 If the frame starts with `HEL`, asks the encoding for a fake ACK and
@@ -60,14 +60,17 @@ Returns the pending fake ACK if any, then the decoded HTTP response
 (re-wrapped in a synthetic UA-TCP frame).
 
 <!-- @method name="setReceiveBufferSize(int \$size): void" returns="void" visibility="public" -->
-Cap for the re-framed response size. Triggers `ProtocolException` on
-`receive()` when exceeded.
+Ignored: the chunk size of `opc.tcp://` does not apply to HTTP bodies. A
+response is limited by the maximum message size the client announces, and
+a larger one raises `HttpsResponseTooLargeException` while it is being
+received.
 
 <!-- @method name="close(): void" returns="void" visibility="public" -->
-Releases the HTTP client. Idempotent.
+Releases the HTTP client, unless this is a probe that shares it.
+Idempotent.
 
 <!-- @method name="isConnected(): bool" returns="bool" visibility="public" -->
-`true` until `close()` is called.
+`true` until `close()` is called, and again after `connect()`.
 
 <!-- @method name="createProbe(): self" returns="HttpsTransport" visibility="public" -->
 Returns a fresh `HttpsTransport` sharing the same HTTP client /

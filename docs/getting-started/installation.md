@@ -1,6 +1,6 @@
 ---
 eyebrow: 'Docs · Getting started'
-lede:    'Install the package with Composer. Requires opcua-client v4.4 (the version that introduced the transport seam) and ext-curl.'
+lede:    'Install the package with Composer. Requires opcua-client v4.7 and ext-curl.'
 
 see_also:
   - { href: './quick-start.md',                meta: '4 min' }
@@ -23,7 +23,7 @@ composer require php-opcua/opcua-client-ext-transport-https
 - **PHP** ≥ 8.2
 - **`ext-curl`** — default HTTP backend
 - **`ext-openssl`** — inherited from `opcua-client` for cert / crypto
-- **`php-opcua/opcua-client`** ≥ 4.4 — adds `createProbe()` and
+- **`php-opcua/opcua-client`** ≥ 4.7, which has `createProbe()` and
   `isSecureChannelExternal()` on `ClientTransportInterface`, plus the
   `openSecureChannelExternal()` branch that skips OPN when the transport
   provides TLS

@@ -108,7 +108,11 @@ rely on the system CA store) in real deployments.
 | Non-2xx HTTP response | `HttpsStatusException` (carries `statusCode` + `responseBody`) |
 | Encoding strategy could not decode a body | `EncodingException` |
 | Strategy explicitly does not support a frame type yet | `UnsupportedEncodingException` |
-| Anything else from the transport orchestration | `HttpsTransportException` (base) |
+| Invalid endpoint URL | `HttpsConfigurationException` |
+| Response larger than the client accepts | `HttpsResponseTooLargeException` |
+
+All of them implement `HttpsTransportException`. See
+[Exceptions](../reference/exceptions.md) for the core classes they extend.
 
 Each failure dispatches a `HttpsRequestFailed` PSR-14 event when a
 dispatcher is configured.

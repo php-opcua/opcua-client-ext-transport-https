@@ -26,15 +26,14 @@
 
 `opc.https://` transport for [`php-opcua/opcua-client`](https://github.com/php-opcua/opcua-client). Implements the HTTPS mappings of [OPC UA Part 6 §7.4](https://reference.opcfoundation.org/Core/Part6/v105/docs/7.4): each service request is a single HTTPS POST, TLS is the secure channel, the response body is the service response. Use it when the network forbids inbound `opc.tcp` but allows outbound `https`.
 
-**What you get with v4.4.0:**
+**What you get:**
 
 - **`HttpsTransport`** that drops straight into `ClientBuilder::setTransport()` — every OPC UA service call (`read`, `write`, `browse`, `subscribe`, `call`, `history*`) becomes one POST under the hood
 - **`BinaryHttpsEncoding`** (Part 6 §7.4.4) — strips the UA-TCP framing into bare service requests, re-wraps responses for the core's decoder, fakes the HEL/ACK locally because `opc.https://` doesn't carry it on the wire
 - **`CurlHttpClient`** with first-class TLS support — system CA store or pinned bundle, mutual TLS via PEM cert/key, HTTP keep-alive and TLS session resumption out of the box, full `extraCurlOptions` passthrough for proxies and corporate networks
 - **Three PSR-14 events** (`HttpsRequestSent`, `HttpsResponseReceived`, `HttpsRequestFailed`) for tracing, metrics, audit
-- **Five typed exceptions** rooted in `HttpsTransportException` (`HttpsRequestException`, `HttpsStatusException`, `EncodingException`, `UnsupportedEncodingException`) — route on the cause that matters
-- **29 unit tests** running cross-platform (no Unix-only APIs), zero external dependency
-- **Plug-and-play core integration** — the `opcua-client` v4.4 `ClientTransportInterface::createProbe()` and `isSecureChannelExternal()` seams mean the discovery probe runs through HTTPS too, and the OPC UA `OpenSecureChannel` exchange is short-circuited because TLS already wraps the channel
+- **Six typed exceptions** sharing the `HttpsTransportException` interface, each extending the matching exception of the core, so automatic retries and reconnection work as on `opc.tcp://`
+- **Plug-and-play core integration** — the `opcua-client` `ClientTransportInterface::createProbe()` and `isSecureChannelExternal()` seams mean the discovery probe runs through HTTPS too, and the OPC UA `OpenSecureChannel` exchange is short-circuited because TLS already wraps the channel
 
 > **HTTPS auth note:** UA-.NETStandard filters Anonymous out of HTTPS endpoint policies when mTLS is off, so the integration suite connects with Username / Password (the channel itself stays `SecurityPolicy::None` — TLS provides confidentiality). For Anonymous over HTTPS, the server must be configured with mTLS and the client must supply `clientCertPath` + `clientKeyPath` on `CurlHttpClient`.
 
@@ -159,9 +158,9 @@ final class GuzzleHttpClient implements HttpClientInterface {
 - **Drops into the existing `Client`** — no new API surface for the application layer; the same `read`, `write`, `browse`, `call`, `subscribe`, `history*` methods you already use
 - **`opcua-client` stays lean** — the core only adds two contract methods (`createProbe`, `isSecureChannelExternal`); HTTPS-specific logic lives here
 - **PSR everywhere** — PSR-3 logger and PSR-14 dispatcher both optional; no global state
-- **Cross-platform** — pure PHP + `ext-curl`; tested on Linux, macOS, Windows across PHP 8.2–8.5
+- **Cross-platform** — pure PHP + `ext-curl`; tested on Linux, macOS, Windows across PHP 8.2–8.6
 - **No HTTP framework baked in** — `HttpClientInterface` is two methods; supply Guzzle, Symfony, PSR-18, or anything else
-- **Three encodings, one transport** — Binary in v4.4, JSON / XML-SOAP in the roadmap, all sharing transport mechanics
+- **Three encodings, one transport** — Binary today, JSON / XML-SOAP in the roadmap, all sharing transport mechanics
 
 ## Documentation
 
@@ -178,8 +177,8 @@ The published site lives at <https://www.php-opcua.com/dev/components>. The Mark
 ## Testing
 
 ```bash
-./vendor/bin/pest                                          # everything (29 unit + 1 integration)
-./vendor/bin/pest tests/Unit/                              # 29 tests, no external deps
+./vendor/bin/pest                                          # everything (unit + integration)
+./vendor/bin/pest tests/Unit/                              # no external deps
 ./vendor/bin/pest tests/Integration/ --group=integration   # E2E (requires uanetstandard-test-suite v1.5.0+)
 ```
 
@@ -189,7 +188,7 @@ The published site lives at <https://www.php-opcua.com/dev/components>. The Mark
 |---------|-------------|
 | [opcua-client](https://github.com/php-opcua/opcua-client) | Pure PHP OPC UA client (the core this extension hooks into) |
 | [opcua-client-ext-reverse-connect](https://github.com/php-opcua/opcua-client-ext-reverse-connect) | Listener for OPC UA Reverse Connect (Part 6 §7.1.2.3) |
-| [opcua-client-ext-pubsub](https://github.com/php-opcua/opcua-client-ext-pubsub) | OPC UA PubSub Subscriber — UDP + UADP + JSON |
+| [opcua-client-ext-transport-pubsub](https://github.com/php-opcua/opcua-client-ext-transport-pubsub) | OPC UA PubSub Subscriber — UDP + UADP + JSON |
 | [opcua-cli](https://github.com/php-opcua/opcua-cli) | CLI tool — browse, read, write, watch, discover endpoints |
 | [opcua-client-nodeset](https://github.com/php-opcua/opcua-client-nodeset) | Pre-generated PHP types from 51 OPC Foundation companion specifications |
 | [uanetstandard-test-suite](https://github.com/php-opcua/uanetstandard-test-suite) | Docker-based OPC UA test servers (UA-.NETStandard) — v1.5.0+ ships the `opcua-https-binary` service |

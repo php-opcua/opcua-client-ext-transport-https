@@ -19,7 +19,7 @@ use Throwable;
  * Inverse of {@see JsonEncoder}. Accepts associative arrays decoded from JSON
  * and produces the corresponding `PhpOpcua\Client\Types\*` instance.
  *
- * Coverage in v4.4.0 mirrors `JsonEncoder` — see `ROADMAP.md` for the
+ * Coverage mirrors `JsonEncoder` — see `ROADMAP.md` for the
  * remaining base types.
  */
 final class JsonDecoder
@@ -139,7 +139,7 @@ final class JsonDecoder
             BuiltinType::NodeId => is_array($body) ? $this->decodeNodeId($body) : $body,
             BuiltinType::StatusCode => $this->decodeStatusCode($body),
             default => throw new EncodingException(
-                "Variant body for BuiltinType::{$type->name} not supported in v4.4.0 JsonDecoder — see ROADMAP.md",
+                "Variant body for BuiltinType::{$type->name} not supported by JsonDecoder — see ROADMAP.md",
             ),
         };
     }

@@ -1,5 +1,40 @@
 # Changelog
 
+## [v4.7.0] - 2026-12-30
+
+Aligned with `php-opcua/opcua-client` v4.7.0. Requires `^4.7`.
+
+### Upgrade notes
+
+- `HttpsTransportException` is now an interface. `catch (HttpsTransportException)` works as before; code that creates or extends it must use one of the concrete classes.
+- An invalid endpoint URL raises `HttpsConfigurationException`, a response that is too large `HttpsResponseTooLargeException`.
+- Network and HTTP status failures are now core `ConnectionException`s, so the automatic retry of the client applies to them. Check `setAutoRetry()` and the retry limits if a repeated `write()` or `call()` is a problem.
+- `setReceiveBufferSize()` has no effect any more.
+
+### Security
+
+- `CurlHttpClient` read the whole response into memory before checking its size. It now stops at the maximum message size of the client.
+- Redirects, when enabled through `$extraCurlOptions`, are followed only to `https://`.
+- The password of the client key no longer appears in stack traces.
+
+### Fixed
+
+- Reconnection and automatic retry always failed, because a closed transport could not be opened again.
+- Responses over 64 KB were refused.
+- `disconnect()` threw when the server was down, and left the client marked as connected.
+- After a failed request, the response of an earlier one could be returned.
+- Closing the discovery probe closed the HTTP client shared with the main connection.
+- JSON encoding: values that cannot be encoded and malformed timestamps raise `EncodingException`.
+
+### Added
+
+- `HttpRequest::$maxResponseBytes`, for custom HTTP clients.
+
+### Tests and CI
+
+- New tests against UA-.NETStandard: reconnection, retry, large reads, size limit, untrusted certificate, server down.
+- PHP 8.6 added to the matrix, test suite pinned to v1.5.5, core installed from Packagist.
+
 ## [v4.4.0] - 2026-06-04
 
 - Requires `php-opcua/opcua-client` ^4.4 (the version that introduces `ClientTransportInterface::createProbe()` and `isSecureChannelExternal()`, plus the `openSecureChannelExternal()` branch that skips OPN when the transport supplies TLS as the secure channel)

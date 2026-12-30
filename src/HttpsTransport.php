@@ -5,21 +5,23 @@ declare(strict_types=1);
 namespace PhpOpcua\Client\ExtTransportHttps;
 
 use PhpOpcua\Client\Exception\ConnectionException;
-use PhpOpcua\Client\Exception\ProtocolException;
 use PhpOpcua\Client\ExtTransportHttps\Encoding\HttpsEncodingStrategy;
 use PhpOpcua\Client\ExtTransportHttps\Event\HttpsRequestFailed;
 use PhpOpcua\Client\ExtTransportHttps\Event\HttpsRequestSent;
 use PhpOpcua\Client\ExtTransportHttps\Event\HttpsResponseReceived;
+use PhpOpcua\Client\ExtTransportHttps\Exception\HttpsConfigurationException;
 use PhpOpcua\Client\ExtTransportHttps\Exception\HttpsRequestException;
+use PhpOpcua\Client\ExtTransportHttps\Exception\HttpsResponseTooLargeException;
 use PhpOpcua\Client\ExtTransportHttps\Exception\HttpsStatusException;
-use PhpOpcua\Client\ExtTransportHttps\Exception\HttpsTransportException;
 use PhpOpcua\Client\ExtTransportHttps\Http\HttpClientInterface;
 use PhpOpcua\Client\ExtTransportHttps\Http\HttpRequest;
+use PhpOpcua\Client\Protocol\HelloMessage;
 use PhpOpcua\Client\Protocol\MessageHeader;
 use PhpOpcua\Client\Transport\ClientTransportInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use SensitiveParameter;
 use Throwable;
 
 /**
@@ -43,7 +45,11 @@ final class HttpsTransport implements ClientTransportInterface
 
     private string $endpointUrl;
 
-    private int $receiveBufferSize = 65535;
+    /** Largest response body accepted, as announced by the client in its HEL. 0 means no limit. */
+    private int $maxMessageSize = HelloMessage::DEFAULT_MAX_MESSAGE_SIZE;
+
+    /** False for a probe, which borrows the HTTP client of the main transport. */
+    private bool $ownsHttpClient = true;
 
     /** Buffered ACK frame produced locally in response to the client's HEL. */
     private ?string $pendingAck = null;
@@ -65,20 +71,28 @@ final class HttpsTransport implements ClientTransportInterface
         $this->logger = $logger ?? new NullLogger();
     }
 
+    /**
+     * HTTPS has no connection to open: this only makes a closed transport
+     * usable again, which is how the client reconnects.
+     *
+     * @param string $host
+     * @param int $port
+     * @param null|float $timeout
+     * @return void
+     */
     public function connect(string $host, int $port, null|float $timeout = null): void
     {
-        if ($this->closed) {
-            throw new ConnectionException('HttpsTransport has been closed');
-        }
+        $this->closed = false;
     }
 
-    public function send(string $data): void
+    public function send(#[SensitiveParameter] string $data): void
     {
         if ($this->closed) {
             throw new ConnectionException('HttpsTransport has been closed');
         }
 
         if ($this->isHelloFrame($data)) {
+            $this->maxMessageSize = $this->readMaxMessageSize($data);
             $this->pendingAck = $this->encoding->fakeAcknowledge($data);
 
             return;
@@ -89,8 +103,10 @@ final class HttpsTransport implements ClientTransportInterface
             body: $this->encoding->encodeRequest($data),
             contentType: $this->encoding->contentType(),
             acceptHeader: $this->encoding->acceptHeader(),
+            maxResponseBytes: $this->maxMessageSize,
         );
 
+        $this->pendingResponse = null;
         $this->dispatch(new HttpsRequestSent(
             $this->endpointUrl,
             $request->contentType,
@@ -99,7 +115,7 @@ final class HttpsTransport implements ClientTransportInterface
 
         try {
             $response = $this->httpClient->post($request, $this->timeoutSeconds);
-        } catch (HttpsRequestException $e) {
+        } catch (HttpsRequestException|HttpsResponseTooLargeException $e) {
             $this->dispatch(new HttpsRequestFailed($this->endpointUrl, 0, $e));
             $this->logger->error('HTTPS POST failed: {message}', ['message' => $e->getMessage()]);
 
@@ -116,6 +132,13 @@ final class HttpsTransport implements ClientTransportInterface
             $this->logger->warning('HTTPS POST returned non-2xx: {status}', ['status' => $response->statusCode]);
 
             throw $statusEx;
+        }
+
+        if ($this->maxMessageSize > 0 && strlen($response->body) > $this->maxMessageSize) {
+            $tooLarge = new HttpsResponseTooLargeException("Response larger than the maximum message size of {$this->maxMessageSize} bytes");
+            $this->dispatch(new HttpsRequestFailed($this->endpointUrl, $response->statusCode, $tooLarge));
+
+            throw $tooLarge;
         }
 
         $this->dispatch(new HttpsResponseReceived(
@@ -143,17 +166,22 @@ final class HttpsTransport implements ClientTransportInterface
         if ($this->pendingResponse !== null) {
             $response = $this->pendingResponse;
             $this->pendingResponse = null;
-            $this->assertMessageSizeFits($response);
 
             return $response;
         }
 
-        throw new HttpsTransportException('receive() called without a pending response — out-of-order use of the transport');
+        throw new HttpsRequestException('receive() called without a pending response — out-of-order use of the transport');
     }
 
+    /**
+     * Ignored: the size is negotiated for UA-TCP chunks, while an HTTPS
+     * response is a single body. It is limited by the maximum message size.
+     *
+     * @param int $size
+     * @return void
+     */
     public function setReceiveBufferSize(int $size): void
     {
-        $this->receiveBufferSize = $size;
     }
 
     public function close(): void
@@ -164,7 +192,9 @@ final class HttpsTransport implements ClientTransportInterface
         $this->closed = true;
         $this->pendingAck = null;
         $this->pendingResponse = null;
-        $this->httpClient->close();
+        if ($this->ownsHttpClient) {
+            $this->httpClient->close();
+        }
     }
 
     public function isConnected(): bool
@@ -174,7 +204,7 @@ final class HttpsTransport implements ClientTransportInterface
 
     public function createProbe(): self
     {
-        return new self(
+        $probe = new self(
             httpClient: $this->httpClient,
             encoding: $this->encoding,
             endpointUrl: $this->endpointUrl,
@@ -182,6 +212,9 @@ final class HttpsTransport implements ClientTransportInterface
             logger: $this->logger,
             dispatcher: $this->dispatcher,
         );
+        $probe->ownsHttpClient = false;
+
+        return $probe;
     }
 
     /**
@@ -199,14 +232,15 @@ final class HttpsTransport implements ClientTransportInterface
             && substr($frame, 0, 3) === 'HEL';
     }
 
-    private function assertMessageSizeFits(string $frame): void
+    /**
+     * @param string $helFrame
+     * @return int
+     */
+    private function readMaxMessageSize(string $helFrame): int
     {
-        $length = strlen($frame);
-        if ($length > $this->receiveBufferSize) {
-            throw new ProtocolException(
-                sprintf('Decoded UA frame size %d exceeds receive buffer %d', $length, $this->receiveBufferSize),
-            );
-        }
+        $maxMessageSize = strlen($helFrame) >= 24 ? unpack('V', $helFrame, 20) : false;
+
+        return $maxMessageSize === false ? HelloMessage::DEFAULT_MAX_MESSAGE_SIZE : $maxMessageSize[1];
     }
 
     private function dispatch(object $event): void
@@ -222,14 +256,14 @@ final class HttpsTransport implements ClientTransportInterface
     {
         $parts = parse_url($url);
         if ($parts === false || ! isset($parts['host'])) {
-            throw new HttpsTransportException("Invalid endpoint URL: {$url}");
+            throw new HttpsConfigurationException("Invalid endpoint URL: {$url}");
         }
 
         $scheme = strtolower($parts['scheme'] ?? '');
         if ($scheme === 'opc.https') {
             $url = 'https://' . substr($url, strlen('opc.https://'));
         } elseif ($scheme !== 'https') {
-            throw new HttpsTransportException("Endpoint URL must use opc.https:// or https://, got: {$url}");
+            throw new HttpsConfigurationException("Endpoint URL must use opc.https:// or https://, got: {$url}");
         }
 
         return $url;

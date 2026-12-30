@@ -2,7 +2,7 @@
 
 This repository contains `php-opcua/opcua-client-ext-transport-https`, an
 `opc.https://` wire transport for [`php-opcua/opcua-client`](https://github.com/php-opcua/opcua-client)
-v4.4.0+ — the version that introduced `ClientTransportInterface::createProbe()`
+v4.7.0+; v4.4.0 is the version that introduced `ClientTransportInterface::createProbe()`
 and `isSecureChannelExternal()`, plus the `openSecureChannelExternal()` branch
 that skips OPN when the transport supplies TLS.
 
@@ -61,7 +61,7 @@ HttpsTransport implements ClientTransportInterface
 - `src/Encoding/JsonHttpsEncoding.php` — Part 6 §7.4.5 (v1.04 reversible
   mode). Content type `application/opcua+uajson`. Per-service
   binary↔JSON conversion via `ServiceCodecInterface` registry; only
-  `GetEndpointsCodec` is registered in v4.4.0.
+  `GetEndpointsCodec` is registered.
 - `src/Encoding/Json/JsonEncoder.php` / `JsonDecoder.php` — five base
   type codecs (`NodeId`, `Variant`, `DataValue`, `StatusCode`,
   `DateTime`). Byte-exact with `Opc.Ua.JsonEncoder` 1.5.378.134
@@ -75,8 +75,8 @@ HttpsTransport implements ClientTransportInterface
   keep-alive, proxy passthrough).
 - `src/Event/` — three PSR-14 events (`HttpsRequestSent`,
   `HttpsResponseReceived`, `HttpsRequestFailed`).
-- `src/Exception/` — five exception classes rooted in
-  `HttpsTransportException`.
+- `src/Exception/` — six exception classes implementing
+  `HttpsTransportException`, each extending the matching core exception.
 
 ## Code conventions
 
@@ -97,7 +97,7 @@ HttpsTransport implements ClientTransportInterface
 
 ## Dependencies
 
-- `php-opcua/opcua-client` ^4.4 — the only hard dependency
+- `php-opcua/opcua-client` ^4.7 — the only hard dependency
 - `psr/log` ^3.0, `psr/event-dispatcher` ^1.0 — interface-only,
   inherited from the core
 - `ext-curl` — the default HTTP backend; a PSR-18 wrapper is

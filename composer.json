@@ -42,7 +42,7 @@
     "php": "^8.2",
     "ext-curl": "*",
     "ext-openssl": "*",
-    "php-opcua/opcua-client": "^4.4",
+    "php-opcua/opcua-client": "^4.7",
     "psr/log": "^3.0",
     "psr/event-dispatcher": "^1.0"
   },
@@ -51,7 +51,7 @@
     "friendsofphp/php-cs-fixer": "^3.0"
   },
   "suggest": {
-    "psr/http-client": "Allows wrapping any PSR-18 HTTP client via Psr18HttpClient instead of the default CurlHttpClient"
+    "psr/http-client": "Allows wrapping any PSR-18 HTTP client behind HttpClientInterface instead of the default CurlHttpClient"
   },
   "scripts": {
     "format": "php-cs-fixer fix --config=.php-cs-fixer.php --allow-risky=yes",

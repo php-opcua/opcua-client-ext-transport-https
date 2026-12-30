@@ -7,6 +7,7 @@ namespace PhpOpcua\Client\ExtTransportHttps\Encoding\Json\Service;
 use DateTimeImmutable;
 use PhpOpcua\Client\Encoding\BinaryDecoder;
 use PhpOpcua\Client\Encoding\BinaryEncoder;
+use PhpOpcua\Client\ExtTransportHttps\Encoding\Json\JsonDecoder;
 use PhpOpcua\Client\ExtTransportHttps\Encoding\Json\JsonEncoder;
 use PhpOpcua\Client\ExtTransportHttps\Exception\EncodingException;
 use PhpOpcua\Client\Types\NodeId;
@@ -75,7 +76,7 @@ final class GetEndpointsCodec implements ServiceCodecInterface
         $additionalHeaderMask = $body->readByte();
         if ($additionalHeaderMask !== 0) {
             throw new EncodingException(
-                'GetEndpointsRequest: non-empty AdditionalHeader body not supported in v4.4.0 JsonHttpsEncoding',
+                'GetEndpointsRequest: non-empty AdditionalHeader body not supported by JsonHttpsEncoding',
             );
         }
 
@@ -123,7 +124,7 @@ final class GetEndpointsCodec implements ServiceCodecInterface
 
         $timestampIso = is_string($headerJson['Timestamp'] ?? null) ? $headerJson['Timestamp'] : null;
         $timestamp = $timestampIso !== null
-            ? new DateTimeImmutable($timestampIso)
+            ? (new JsonDecoder())->decodeDateTime($timestampIso)
             : new DateTimeImmutable('1601-01-01T00:00:00Z');
         $encoder->writeDateTime($timestamp);
 
@@ -143,7 +144,7 @@ final class GetEndpointsCodec implements ServiceCodecInterface
             $encoder->writeInt32(0);
         } else {
             throw new EncodingException(
-                'GetEndpointsResponse: non-empty Endpoints array not supported in v4.4.0 JsonHttpsEncoding — see ROADMAP.md',
+                'GetEndpointsResponse: non-empty Endpoints array not supported by JsonHttpsEncoding — see ROADMAP.md',
             );
         }
 

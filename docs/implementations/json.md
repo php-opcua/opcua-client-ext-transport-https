@@ -17,7 +17,7 @@ next: { label: 'HTTPS XML — SOAP body', href: './xml-soap.md' }
 
 JSON-encoded service messages over HTTPS. Architecturally identical to HTTPS Binary — one POST per service call, TLS as the secure channel — but the body is JSON rather than UA-TCP binary.
 
-## What ships in v4.4.0
+## What ships
 
 | Surface | Status |
 | --- | --- |
@@ -53,7 +53,7 @@ What the foundation gives you:
 - An extensible `ServiceCodecInterface` so adding a new service is mechanical (~30–60 lines of PHP + one C# fixture pair).
 - `GetEndpointsCodec` as the worked example to copy.
 
-## What's NOT in v4.4.0
+## Not supported
 
 - [ ] Additional service codecs (`CreateSession`, `ActivateSession`, `CloseSession`, `Read`, …). Each follows the `ServiceCodecInterface` pattern — add a class, register via `JsonHttpsEncoding::register()`, commit the paired fixture from the C# generator.
 - [ ] Additional base type codecs — `QualifiedName`, `LocalizedText`, `ExtensionObject` (the heaviest — TypeId + binary-or-XML body discriminator), `ByteString`, `Guid`, `DiagnosticInfo`, `ExpandedNodeId`. Each ~30–60 lines of encoder + decoder + fixture.

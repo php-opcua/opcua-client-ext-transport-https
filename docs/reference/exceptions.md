@@ -1,6 +1,6 @@
 ---
 eyebrow: 'Docs · Reference'
-lede:    'Every exception the HTTPS transport can raise — base class plus four specialised subclasses for network, status, encoding, and unsupported-frame errors.'
+lede:    'Every exception the HTTPS transport can raise — a common interface and six classes, each extending the matching exception of the core.'
 
 see_also:
   - { href: '../api/transport.md',           meta: '4 min' }
@@ -12,32 +12,26 @@ next: { label: 'No next page', href: '#' }
 
 # Exceptions
 
-All classes live under `PhpOpcua\Client\ExtTransportHttps\Exception\`
-and extend the base `HttpsTransportException` (which itself extends
-`\RuntimeException`).
+All classes live under `PhpOpcua\Client\ExtTransportHttps\Exception\` and
+implement the interface `HttpsTransportException`. Each one also extends the
+exception the core uses for the same situation, so code written for
+`opc.tcp://` keeps working.
 
-<!-- @code-block language="text" label="Hierarchy" -->
-```
-\RuntimeException
-└── HttpsTransportException                  (base)
-    ├── HttpsRequestException                 network / TLS / connect failure
-    ├── HttpsStatusException                  non-2xx HTTP response (carries body)
-    ├── EncodingException                     strategy could not encode/decode
-    └── UnsupportedEncodingException          strategy explicitly does not support a frame
-```
-<!-- @endcode-block -->
+| Exception | Extends (core) | Raised when |
+| --- | --- | --- |
+| `HttpsRequestException` | `ConnectionException` | network or TLS failure, `receive()` without a pending response |
+| `HttpsStatusException` | `ConnectionException` | non-2xx HTTP response |
+| `HttpsConfigurationException` | `ConfigurationException` | invalid endpoint URL |
+| `HttpsResponseTooLargeException` | `ProtocolException` | response larger than the negotiated limit |
+| `EncodingException` | `EncodingException` | the strategy could not encode or decode |
+| `UnsupportedEncodingException` | `EncodingException` | the strategy does not support a message |
 
-Catch `HttpsTransportException` for a single coarse-grained branch,
-or the specific subclass when the application needs to react
-differently (e.g. retry on `HttpsRequestException`, escalate on
-`HttpsStatusException`).
+Because request and status failures are `ConnectionException`s, the core
+retries them according to `setAutoRetry()` and the retry limits of each
+service, and `disconnect()` completes even when the server is down.
 
-## `HttpsTransportException`
-
-The base class. Raised directly by `HttpsTransport` itself for cases
-that don't fit the more specific subclasses — for example
-`endpointUrl` with a wrong scheme, `receive()` called without a
-pending response, `read()` after `close()`.
+Catch `HttpsTransportException` for a single branch, or a specific class to
+react differently.
 
 ## `HttpsRequestException`
 
@@ -93,7 +87,7 @@ invalid:
 ## `UnsupportedEncodingException`
 
 Raised by strategies that *deliberately* do not implement a given
-service message yet. Used during incremental rollout. In v4.4.0:
+service message yet. At the moment:
 
 - `JsonHttpsEncoding` raises it when `encodeRequest()` receives a frame
   whose binary TypeId has no registered `ServiceCodecInterface` (the

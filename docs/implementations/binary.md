@@ -54,9 +54,9 @@ Anonymous over HTTPS works only when the server is configured with mTLS — supp
 
 This is the default. Use it unless you have a concrete reason not to — every UA-.NETStandard, open62541-on-HTTPS, and most commercial server endpoints labelled "HTTPS" are HTTPS Binary under the hood. JSON and XML are very rarely advertised in real-world deployments.
 
-## What's NOT in v4.4.0
+## Not supported
 
-- A streaming chunked-body mode. Each request is a single POST; the entire body is buffered in memory before send/receive. For multi-megabyte history reads, watch the configured `timeoutSeconds` budget and let cURL handle TCP/TLS keep-alive (it does so by default — see [Connection pooling](../recipes/connection-pooling.md)).
+- A streaming chunked-body mode. Each request is a single POST; the entire body is buffered in memory, up to the maximum message size of the client. For multi-megabyte history reads, watch the configured `timeoutSeconds` budget and let cURL handle TCP/TLS keep-alive (it does so by default — see [Connection pooling](../recipes/connection-pooling.md)).
 
 ## See also
 

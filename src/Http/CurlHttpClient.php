@@ -6,6 +6,8 @@ namespace PhpOpcua\Client\ExtTransportHttps\Http;
 
 use CurlHandle;
 use PhpOpcua\Client\ExtTransportHttps\Exception\HttpsRequestException;
+use PhpOpcua\Client\ExtTransportHttps\Exception\HttpsResponseTooLargeException;
+use SensitiveParameter;
 
 /**
  * Default {@see HttpClientInterface} implementation, backed by ext-curl.
@@ -38,6 +40,7 @@ final class CurlHttpClient implements HttpClientInterface
         private readonly ?string $caBundle = null,
         private readonly ?string $clientCertPath = null,
         private readonly ?string $clientKeyPath = null,
+        #[SensitiveParameter]
         private readonly ?string $clientKeyPassword = null,
         private readonly array $extraCurlOptions = [],
     ) {
@@ -56,13 +59,26 @@ final class CurlHttpClient implements HttpClientInterface
         }
 
         $responseHeaders = [];
+        $responseBody = '';
+        $tooLarge = false;
+        $maxBytes = $request->maxResponseBytes;
         curl_reset($ch);
         curl_setopt_array($ch, [
             CURLOPT_URL => $request->url,
             CURLOPT_POST => true,
             CURLOPT_POSTFIELDS => $request->body,
             CURLOPT_HTTPHEADER => $headerLines,
-            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_WRITEFUNCTION => static function ($ch, string $chunk) use (&$responseBody, &$tooLarge, $maxBytes): int {
+                if ($maxBytes > 0 && strlen($responseBody) + strlen($chunk) > $maxBytes) {
+                    $tooLarge = true;
+
+                    return 0;
+                }
+                $responseBody .= $chunk;
+
+                return strlen($chunk);
+            },
+            CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
             CURLOPT_TIMEOUT_MS => (int) ($timeoutSeconds * 1000),
             CURLOPT_CONNECTTIMEOUT_MS => (int) ($timeoutSeconds * 1000),
             CURLOPT_SSL_VERIFYPEER => $this->verifyTls,
@@ -94,8 +110,11 @@ final class CurlHttpClient implements HttpClientInterface
             curl_setopt($ch, $option, $value);
         }
 
-        $body = curl_exec($ch);
-        if ($body === false) {
+        if (curl_exec($ch) === false) {
+            if ($tooLarge) {
+                throw new HttpsResponseTooLargeException("Response larger than the maximum message size of {$maxBytes} bytes");
+            }
+
             $errno = curl_errno($ch);
             $error = curl_error($ch);
 
@@ -104,15 +123,12 @@ final class CurlHttpClient implements HttpClientInterface
 
         $statusCode = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
 
-        return new HttpResponse($statusCode, (string) $body, $responseHeaders);
+        return new HttpResponse($statusCode, $responseBody, $responseHeaders);
     }
 
     public function close(): void
     {
-        if ($this->handle !== null) {
-            curl_close($this->handle);
-            $this->handle = null;
-        }
+        $this->handle = null;
     }
 
     public function __destruct()

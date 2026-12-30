@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace PhpOpcua\Client\ExtTransportHttps\Encoding;
 
+use JsonException;
 use PhpOpcua\Client\Encoding\BinaryDecoder;
 use PhpOpcua\Client\Encoding\BinaryEncoder;
 use PhpOpcua\Client\ExtTransportHttps\Encoding\Json\JsonDecoder;
@@ -27,7 +28,7 @@ use Throwable;
  *
  * Service-message conversion (binary↔JSON for a specific OPC UA service) is
  * delegated to {@see ServiceCodecInterface} implementations registered on the
- * strategy. v4.4.0 ships {@see GetEndpointsCodec} as the reference codec;
+ * strategy. The package ships {@see GetEndpointsCodec} as the reference codec;
  * additional services land by implementing the interface and calling
  * `register()`.
  *
@@ -114,7 +115,11 @@ final class JsonHttpsEncoding implements HttpsEncodingStrategy
             'Body' => $body,
         ];
 
-        return (string) json_encode($envelope, JSON_UNESCAPED_SLASHES);
+        try {
+            return json_encode($envelope, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        } catch (JsonException $e) {
+            throw new EncodingException('Request cannot be represented as JSON: ' . $e->getMessage(), 0, $e);
+        }
     }
 
     public function decodeResponse(string $httpBody): string
